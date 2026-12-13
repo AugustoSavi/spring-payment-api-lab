@@ -1,0 +1,103 @@
+# MariaDB for the payment ledger (single instance on the Galaxy A50).
+# Postgres cannot run on this kernel (CONFIG_SYSVIPC=n — see pom.xml).
+# Credentials come from Secret payment-db keys DB_USER, DB_NAME, DB_PASSWORD
+# (created out-of-band, never committed). ClusterIP only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb
+  namespace: apps
+  labels:
+    app.kubernetes.io/name: mariadb
+spec:
+  selector:
+    app.kubernetes.io/name: mariadb
+  ports:
+    - name: mariadb
+      port: 3306
+      targetPort: mariadb
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mariadb
+  namespace: apps
+  labels:
+    app.kubernetes.io/name: mariadb
+spec:
+  serviceName: mariadb
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mariadb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mariadb
+    spec:
+      containers:
+        - name: mariadb
+          image: docker.io/library/mariadb:11
+          imagePullPolicy: IfNotPresent
+          args:
+            - --performance-schema=OFF
+            - --innodb-buffer-pool-size=64M
+          env:
+            - name: MARIADB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: payment-db
+                  key: DB_NAME
+            - name: MARIADB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: payment-db
+                  key: DB_USER
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: payment-db
+                  key: DB_PASSWORD
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: payment-db
+                  key: DB_PASSWORD
+          ports:
+            - name: mariadb
+              containerPort: 3306
+          # Generous probes: cold init on the A50 is slow and the exec
+          # timeout default (1s) kills the container mid-init.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mariadb-admin ping -p\"$MARIADB_ROOT_PASSWORD\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "mariadb-admin ping -p\"$MARIADB_ROOT_PASSWORD\""]
+            initialDelaySeconds: 180
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 512Mi

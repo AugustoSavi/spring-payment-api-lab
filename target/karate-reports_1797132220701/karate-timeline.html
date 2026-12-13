@@ -1,0 +1,32 @@
+<!DOCTYPE HTML>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <title>Karate Timeline</title>
+    <style>
+      body, html { font-family: arial, sans-serif; font-size: 11pt; }
+      #visualization { box-sizing: border-box; width: 100%; height: 300px; }
+      .vis-item.failed { background-color: #F2928C; }
+      .page-heading { padding: 0.5em; margin-bottom: 0.5em; background-color: lightcyan; border: 1px solid gray; }
+    </style>
+    <script src="res/vis.min.js"></script>
+    <link href="res/vis.min.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <div class="page-heading">
+      <a href="karate-summary.html">Summary</a>
+    </div>     
+    <div id="visualization"></div>
+    <script>
+var groups = [{"content":"main","id":1}];
+var items = [{"id":1,"group":1,"content":"com\/example\/demo\/karate\/ping[1:6]","start":1797132175539,"end":1797132176089,"title":"com\/example\/demo\/karate\/ping[1:6] 00:22:55.539-00:22:56.089 GET \/ping returns pong and echoes the correlation id"},{"id":2,"group":1,"content":"com\/example\/demo\/karate\/ping[2:14]","start":1797132176111,"end":1797132176166,"title":"com\/example\/demo\/karate\/ping[2:14] 00:22:56.111-00:22:56.166 GET \/ping generates a correlation id when absent"},{"id":3,"group":1,"content":"com\/example\/demo\/karate\/ping[3:21]","start":1797132176193,"end":1797132176228,"title":"com\/example\/demo\/karate\/ping[3:21] 00:22:56.193-00:22:56.228 GET \/whoami identifies the answering pod"},{"id":4,"group":1,"content":"com\/example\/demo\/karate\/ping[4:27]","start":1797132176243,"end":1797132176270,"title":"com\/example\/demo\/karate\/ping[4:27] 00:22:56.243-00:22:56.270 unknown path is a 404"},{"id":5,"group":1,"content":"com\/example\/demo\/karate\/ping[5:32]","start":1797132176282,"end":1797132176342,"title":"com\/example\/demo\/karate\/ping[5:32] 00:22:56.282-00:22:56.342 Actuator health is UP"},{"id":6,"group":1,"content":"com\/example\/demo\/karate\/ping[6:38]","start":1797132176355,"end":1797132176397,"title":"com\/example\/demo\/karate\/ping[6:38] 00:22:56.355-00:22:56.397 Prometheus metrics endpoint exposes JVM\/HTTP series"},{"id":7,"group":1,"content":"com\/example\/demo\/karate\/ping[7:46]","start":1797132176409,"end":1797132176441,"title":"com\/example\/demo\/karate\/ping[7:46] 00:22:56.409-00:22:56.441 committed openapi.yaml documents both contract paths"}];
+</script>
+    <script>
+      var container = document.getElementById('visualization');
+      var timeline = new vis.Timeline(container);
+      timeline.setOptions({groupOrder: 'content'});
+      timeline.setGroups(new vis.DataSet(groups));
+      timeline.setItems(new vis.DataSet(items));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+# Standalone deployment values for the generic spring-app chart.
+# The pipeline overrides image.repository and image.tag.
+
+image:
+  repository: localhost:5000/payment-api
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+service:
+  enabled: true
+  type: NodePort
+  port: 80
+  targetPort: 8080
+  nodePort: 30082
+
+# The A50 also hosts Postgres + Redis for this app: keep footprints small.
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+
+tests:
+  enabled: true
+
+env:
+  # Downward API: expoe o nome do pod para o endpoint /whoami.
+  - name: POD_NAME
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name
+  - name: DB_HOST
+    value: mariadb
+  - name: DB_PORT
+    value: "3306"
+  - name: REDIS_HOST
+    value: redis
+  - name: REDIS_PORT
+    value: "6379"
+
+# DB_USER / DB_NAME / DB_PASSWORD from Secret payment-db.
+envFrom:
+  - secretRef:
+      name: payment-db
