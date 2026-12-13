@@ -3,8 +3,9 @@ spring:
     name: spring-payment-api
   # Ledger datastore (MariaDB — see pom.xml note on Postgres/SysV IPC) and
   # balance cache (Redis). Hosts come from the environment; in k3s these are
-  # the ClusterIP services in namespace apps (deploy/k8s), the DB password
-  # comes from a Secret (envFrom).
+  # the ClusterIP services in namespace apps provisioned by the
+  # ddl-dml-payment-api-lab repo (schema included — no Flyway here), the DB
+  # password comes from a Secret (envFrom).
   datasource:
     url: jdbc:mariadb://${DB_HOST:mariadb}:${DB_PORT:3306}/${DB_NAME:payment}
     username: ${DB_USER:payment}
@@ -13,8 +14,6 @@ spring:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
-  flyway:
-    enabled: true
 
 server:
   port: 8080

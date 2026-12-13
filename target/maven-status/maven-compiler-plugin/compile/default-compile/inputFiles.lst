@@ -1,9 +1,0 @@
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/CorrelationIdFilter.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/DemoApplication.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/OpenApiConfig.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/PingController.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/ledger/LedgerController.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/ledger/LedgerEntry.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/ledger/LedgerRepository.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/ledger/LedgerService.java
-/home/augusto/Documentos/spring-payment-api-lab/src/main/java/com/example/demo/ledger/UserHash.java

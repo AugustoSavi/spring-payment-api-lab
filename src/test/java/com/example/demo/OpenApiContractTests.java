@@ -2,8 +2,8 @@ package com.example.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -11,7 +11,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -76,10 +75,7 @@ class OpenApiContractTests extends LedgerTestBase {
     }
 
     private static Set<String> fieldNames(JsonNode node) {
-        java.util.Iterator<String> it = node.fieldNames();
-        return java.util.stream.StreamSupport.stream(
-                java.util.Spliterators.spliteratorUnknownSize(it, java.util.Spliterator.ORDERED), false)
-            .collect(Collectors.toSet());
+        return Set.copyOf(node.propertyNames());
     }
 
     @SuppressWarnings("unchecked")

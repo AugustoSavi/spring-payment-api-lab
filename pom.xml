@@ -8,7 +8,7 @@
   <artifactId>spring-payment-api</artifactId>
   <version>1.0.0</version>
   <name>spring-payment-api</name>
-  <description>Payment API with append-only ledger (Postgres + Flyway, Redis balance cache)</description>
+  <description>Payment API with append-only ledger (MariaDB, Redis balance cache; schema owned by ddl-dml-payment-api-lab)</description>
 
   <parent>
     <groupId>org.springframework.boot</groupId>
@@ -21,7 +21,6 @@
     <java.version>21</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <springdoc.version>3.2.1</springdoc.version>
-    <karate.version>1.4.1</karate.version>
     <testcontainers.version>1.21.3</testcontainers.version>
   </properties>
 
@@ -52,7 +51,10 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
-    <!-- Ledger: JDBC over Postgres, Flyway migrations, Redis balance cache. -->
+    <!-- Ledger: JDBC over MariaDB, Redis balance cache. The schema is NOT
+         managed here: migrations/DML live in ddl-dml-payment-api-lab and are
+         applied externally before deploy. Karate E2E tests also moved out to
+         karate-payment-api-lab (they run against a live pod URL). -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>
@@ -68,21 +70,9 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-flyway</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.flywaydb</groupId>
-      <artifactId>flyway-core</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.flywaydb</groupId>
-      <artifactId>flyway-mysql</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-redis</artifactId>
     </dependency>
-    <!-- Integration tests boot real Postgres/Redis containers. -->
+    <!-- Integration tests boot real MariaDB/Redis containers. -->
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>junit-jupiter</artifactId>
@@ -102,28 +92,6 @@
     <dependency>
       <groupId>org.yaml</groupId>
       <artifactId>snakeyaml</artifactId>
-    </dependency>
-    <!-- Karate API contract/E2E tests (features under karate/). JUnit
-         platform artifacts are excluded so the Boot-managed JUnit wins. -->
-    <dependency>
-      <groupId>com.intuit.karate</groupId>
-      <artifactId>karate-junit5</artifactId>
-      <version>${karate.version}</version>
-      <scope>test</scope>
-      <exclusions>
-        <exclusion>
-          <groupId>org.junit.jupiter</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.junit.platform</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-        <exclusion>
-          <groupId>org.junit.vintage</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
   </dependencies>
 
