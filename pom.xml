@@ -21,7 +21,7 @@
     <java.version>21</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <springdoc.version>3.2.1</springdoc.version>
-    <testcontainers.version>1.21.3</testcontainers.version>
+    <testcontainers.version>1.21.4</testcontainers.version>
     <archunit.version>1.2.2</archunit.version>
     <logstash.version>8.0</logstash.version>
   </properties>
