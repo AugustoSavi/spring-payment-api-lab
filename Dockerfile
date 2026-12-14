@@ -13,7 +13,7 @@ COPY src ./src
 RUN --mount=type=cache,id=maven-repository,target=/root/.m2/repository,sharing=locked \
   mvn -B -ntp -q -s ./maven-settings.xml package -DskipTests \
   && mvn -B -ntp -q -s ./maven-settings.xml dependency:copy \
-       -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.10.0 \
+       -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.26.1 \
        -DoutputDirectory=/otel
 
 FROM eclipse-temurin:21-jre-alpine
@@ -35,7 +35,7 @@ COPY --from=builder --chown=65532:65532 /src/target/*.jar /app/app.jar
 # OTEL_ENABLED=true (see ENTRYPOINT), so on the memory-tight A50 the
 # instrumentation costs nothing at rest; enable it together with the
 # Tempo backend and a raised memory limit (values).
-COPY --from=builder --chown=65532:65532 /otel/opentelemetry-javaagent-2.10.0.jar /app/opentelemetry-javaagent.jar
+COPY --from=builder --chown=65532:65532 /otel/opentelemetry-javaagent-2.26.1.jar /app/opentelemetry-javaagent.jar
 USER 65532:65532
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=45 -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError" \
     OTEL_ENABLED="false" \
