@@ -41,6 +41,22 @@ env:
     value: redis
   - name: REDIS_PORT
     value: "6379"
+  # Tracing (item 4, home-server/monitoring): instrumentation is opt-in.
+  # OTEL_ENABLED=false (default) => the javaagent is not attached and
+  # nothing is exported. To enable: set OTEL_ENABLED=true, point
+  # OTEL_EXPORTER_OTLP_ENDPOINT at the Tempo receiver (host network on
+  # the phone: http://<LAN-IP-do-aparelho>:4318) and raise
+  # resources.limits.memory (agent overhead) — e.g. 512Mi.
+  - name: OTEL_ENABLED
+    value: "false"
+  - name: OTEL_TRACES_EXPORTER
+    value: "otlp"
+  - name: OTEL_LOGS_EXPORTER
+    value: "none"
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: "http://tempo:4318"
+  - name: OTEL_SERVICE_NAME
+    value: "spring-payment-api"
 
 # DB_USER / DB_NAME / DB_PASSWORD from Secret payment-db.
 envFrom:

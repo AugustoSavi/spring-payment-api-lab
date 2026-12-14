@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Structured JSON logs (item 4 — observability): one JSON object per line
+  with @timestamp/level/logger/message plus every MDC entry. The
+  correlationId comes from CorrelationIdFilter (X-Correlation-Id header
+  or generated UUID); trace_id/span_id appear when the OpenTelemetry
+  javaagent is active (OTEL_ENABLED=true). Ship to Loki via Fluent Bit
+  (home-server/monitoring) and correlate with Tempo traces by trace_id.
+-->
+<configuration>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <includeMdc>true</includeMdc>
+      <includeTimestamp>true</includeTimestamp>
+      <customFields>{"application":"${APP_NAME:-spring-payment-api}"}</customFields>
+    </encoder>
+  </appender>
+  <root level="${LOGGING_LEVEL_ROOT:-INFO}">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>

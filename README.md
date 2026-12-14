@@ -76,3 +76,73 @@ espelho do `V1` do ddl-dml). Com Docker muito novo
 Os testes Karate E2E moram no repo **karate-payment-api-lab** e rodam
 contra o pod em execução (`mvn test -DbaseUrl=http://localhost:8082`
 após abrir o túnel SSH acima) — para o time de QA.
+
+## Arquitetura (DDD + Clean Architecture, com ArchUnit)
+
+O código é organizado em camadas com dependências apontando para dentro
+(`domain → application → adapters`), e testes de arquitetura
+([ArchUnit](https://www.archunit.org/), `archunit/ArchitectureTest`)
+falham o build se alguma regra for violada:
+
+| camada | pacote | o que vive nela |
+| --- | --- | --- |
+| **domain** | `com.example.demo.domain` | Java puro: `LedgerEntry` (record com invariantes no compact constructor), `LedgerDirection` (`in`/`out` + sinal), `LedgerRules` (validações), `UserHash` (SHA-256), `InvalidLedgerEntryException`. Sem Spring, JDBC ou web. |
+| **application** | `com.example.demo.application` | Casos de uso (`PostLedgerEntry`, `GetBalance`, `GetRecentEntries`) + `DefaultLedgerApplicationService` orquestrando as **ports** `LedgerRepository`/`BalanceCache`. Sem anotações Spring, sem HTTP/JDBC. |
+| **adapters** | `com.example.demo.adapters.{web,persistence,cache}` | `LedgerController`/`PingController` (REST), `JdbcLedgerRepository` (JdbcTemplate/MariaDB), `RedisBalanceCache` (TTL 30s). Únicas classes com anotações de framework. |
+| **infrastructure** | `com.example.demo.infrastructure` | Composition root: `LedgerSpringConfig` (wiring ports→adapters, 1 bean por use-case) e `TransactionalPostLedgerEntry` (boundary transacional do post, substitui o `@Transactional` antigo). |
+
+Regras garantidas pelo ArchUnit:
+
+- domínio **não** depende de `org.springframework..`, `jakarta..`,
+  `java.sql..`, Micrometer ou SLF4J — só do JDK e de si mesmo;
+- domínio não conhece `application`/`adapters`/`infrastructure`;
+- aplicação não depende de `adapters`, web ou JDBC;
+- `@Service`/`@Repository`/`@Component`/`@RestController` proibidos em
+  `domain`/`application`;
+- `@RestController` só em `adapters.web`.
+
+Testes que provam a separação sem subir container:
+
+- `domain/LedgerRulesTest` — invariantes e `LedgerDirection`;
+- `application/LedgerApplicationServiceTest` — casos de uso sobre
+  fakes em memória das ports (idempotência, cache, validações);
+- `archunit/ArchitectureTest` — as regras acima.
+
+Resultado da validação local (2026-12-14): `Tests run: 25, Failures: 0`
+(integração com MariaDB/Redis via Testcontainers incluída).
+
+## Observabilidade: logs JSON + tracing (item 4)
+
+- **Logs estruturados:** `logback-spring.xml` usa o
+  `LogstashEncoder` — uma linha JSON por evento com `@timestamp`,
+  `level`, `logger_name`, `message` e **todo o MDC**: `correlationId`
+  (header `X-Correlation-Id` ou UUID gerado, via `CorrelationIdFilter`)
+  e, com o agent ativo, `trace_id`/`span_id`. Nível via
+  `LOGGING_LEVEL_ROOT`. O lançamento registra um `INFO` por POST com
+  `userHash`/`idempotencyKey` (nunca o `userId` bruto).
+- **Tracing:** o jar do OpenTelemetry (`opentelemetry-javaagent`)
+  entra na imagem buscado do Maven Central no stage de build e só é
+  anexado com `OTEL_ENABLED=true` — em repouso no A50 o custo é zero.
+  Com o agent ligado, Tomcat/JDBC(MariaDB)/Lettuce(Redis) são
+  instrumentados sem mudança de código; spans vão via OTLP HTTP para
+  o **Tempo** (`OTEL_EXPORTER_OTLP_ENDPOINT`), logs de telemetria
+  desligados (`OTEL_LOGS_EXPORTER=none` — log vai para o Loki pelo
+  stdout, via Fluent Bit).
+- **Backends (opt-in no A50):** perfis `tracing`/`logs` do
+  `monitoring/compose.yaml` no repo `home-server`
+  (`grafana/tempo:2.6.1` + `grafana/loki`, datasources provisionados
+  no Grafana). Para ativar no aparelho: subir os perfis, setar
+  `OTEL_ENABLED=true` + endpoint para o IP do aparelho nos values e
+  elevar o limite de memória (overhead do agent) — ver comentários em
+  `deploy/values.yaml`. O DaemonSet do Fluent Bit
+  (`home-server/monitoring/k8s/fluent-bit.yaml`) aguarda validação do
+  caminho de logs do k3s/Android antes de ser aplicado.
+
+Validação local ponta-a-ponta (2026-12-14, estação de trabalho):
+`Tests run: 25, Failures: 0`; stack compose com MariaDB+Redis+Tempo+Loki
+e a app com `OTEL_ENABLED=true` — POST `/ledger/entries` com
+`X-Correlation-Id` gerou linha JSON com `correlationId` + `trace_id`,
+trace `POST /ledger/entries → SELECT/INSERT ledger_entries` consultável
+na API do Tempo, e a linha localizada no Loki por LogQL
+(`{app="spring-payment-api"} |= "corr-item4-42"`). Ativação no aparelho
+pendente de autorização explícita.

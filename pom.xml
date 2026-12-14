@@ -22,6 +22,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <springdoc.version>3.2.1</springdoc.version>
     <testcontainers.version>1.21.3</testcontainers.version>
+    <archunit.version>1.2.2</archunit.version>
+    <logstash.version>8.0</logstash.version>
   </properties>
 
   <dependencies>
@@ -92,6 +94,22 @@
     <dependency>
       <groupId>org.yaml</groupId>
       <artifactId>snakeyaml</artifactId>
+    </dependency>
+    <!-- Architecture tests (DDD/Clean Architecture layering): see
+         src/test/java/com/example/demo/archunit/ArchitectureTest.java. -->
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit</artifactId>
+      <version>${archunit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- Structured JSON logs (item 4): LogstashEncoder renders one JSON
+         object per line with the MDC (correlationId, trace_id) included.
+         See src/main/resources/logback-spring.xml. -->
+    <dependency>
+      <groupId>net.logstash.logback</groupId>
+      <artifactId>logstash-logback-encoder</artifactId>
+      <version>${logstash.version}</version>
     </dependency>
   </dependencies>
 
