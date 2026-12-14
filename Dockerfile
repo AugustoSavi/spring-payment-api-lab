@@ -16,7 +16,7 @@ RUN --mount=type=cache,id=maven-repository,target=/root/.m2/repository,sharing=l
        -Dartifact=io.opentelemetry.javaagent:opentelemetry-javaagent:2.26.1 \
        -DoutputDirectory=/otel
 
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 # Pick up patched Alpine packages (busybox/openssl/sqlite) available in the
 # repositories. Without this, the base tag may ship HIGH CVEs.
 #
