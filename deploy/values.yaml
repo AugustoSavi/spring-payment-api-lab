@@ -58,7 +58,15 @@ env:
   - name: OTEL_SERVICE_NAME
     value: "spring-payment-api"
 
-# DB_USER / DB_NAME / DB_PASSWORD from Secret payment-db.
+# DB_USER / DB_NAME / DB_PASSWORD from Secret payment-db. That Secret is
+# owned by the External Secrets Operator (synced from HashiCorp Vault's
+# MariaDB database engine — see home-server/vault/README.md): the Vault
+# static role rotates the password automatically, ESO refreshes this
+# Secret, and Reloader (annotation below) restarts the pods so the app
+# picks up the new credential. Do not create/edit payment-db by hand.
+deploymentAnnotations:
+  reloader.stakater.com/auto: "true"
+
 envFrom:
   - secretRef:
       name: payment-db
