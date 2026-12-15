@@ -23,6 +23,12 @@ import org.testcontainers.containers.wait.strategy.Wait;
  */
 abstract class LedgerTestBase {
 
+  // Test-only credentials (containers are disposable and never leave the JVM).
+  static final String TEST_API_KEY = "test-api-key-for-local-tests";
+  static final String TEST_API_KEY_SHA256 =
+      "4886ea57c0cf43aee0f009564ad3153b2c32b4e67dfeb8bf12ba569f67784c4b";
+  static final String TEST_REDIS_PASSWORD = "test-redis-password";
+
   static final MariaDBContainer<?> MARIADB =
       new MariaDBContainer<>("mariadb:11")
           .withDatabaseName("payment")
@@ -32,6 +38,11 @@ abstract class LedgerTestBase {
   static final GenericContainer<?> REDIS =
       new GenericContainer<>("redis:7-alpine")
           .withExposedPorts(6379)
+          .withCommand(
+              "--requirepass", TEST_REDIS_PASSWORD,
+              "--save", "",
+              "--appendonly", "no",
+              "--protected-mode", "no")
           .waitingFor(Wait.forListeningPort());
 
   // Mirror of ddl-dml-payment-api-lab/db/migration/V1__ledger_entries.sql
@@ -75,5 +86,7 @@ abstract class LedgerTestBase {
     registry.add("spring.datasource.password", MARIADB::getPassword);
     registry.add("spring.data.redis.host", REDIS::getHost);
     registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+    registry.add("spring.data.redis.password", () -> TEST_REDIS_PASSWORD);
+    registry.add("payment.security.api-key-sha256", () -> TEST_API_KEY_SHA256);
   }
 }

@@ -33,14 +33,24 @@ Saldo pode ficar negativo (ledger é registro, não conta com regra de negócio)
 
 ## API
 
+Todos os endpoints `/ledger/**` exigem a chave de API no header
+`X-API-Key` (Spring Security stateless; chave ausente/errada → HTTP 401
+`{"error":"invalid_api_key"}`). A aplicação guarda apenas o SHA-256 da(s)
+chave(s) aceita(s) em `PAYMENT_API_KEY_SHA256` (Secret `payment-api`,
+sincronizado do Vault KV pelo ESO — ver `home-server/vault/`); a chave
+crua fica só com o cliente/operador. `/ping` e `/whoami` seguem públicos
+(contrato dos probes); o restante é negado por padrão.
+
 ```sh
+export API_KEY=<chave-fornecida-pelo-operador>   # nunca versionar
 # lança crédito
-curl -X POST http://localhost:8080/ledger/entries -H 'Content-Type: application/json' \
+curl -X POST http://localhost:8080/ledger/entries \
+  -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' \
   -d '{"userId":"alice","direction":"in","amountCents":10000,"idempotencyKey":"'$(uuidgen)'"}'
 # saldo (cache Redis 30s, invalidado a cada POST)
-curl 'http://localhost:8080/ledger/balance?userId=alice'
+curl -H "X-API-Key: $API_KEY" 'http://localhost:8080/ledger/balance?userId=alice'
 # extrato recente
-curl 'http://localhost:8080/ledger/entries?userId=alice&limit=50'
+curl -H "X-API-Key: $API_KEY" 'http://localhost:8080/ledger/entries?userId=alice&limit=50'
 ```
 
 Repetir o mesmo `idempotencyKey` não duplica o lançamento (retorna a linha
@@ -57,6 +67,10 @@ original com o mesmo `id`).
 - App: chart `spring-app` (repo charts) com `deploy/values.yaml`
   (NodePort 30082). Credenciais do banco vêm do Secret `payment-db`
   (chaves `DB_USER`, `DB_NAME`, `DB_PASSWORD`), criado fora do Git.
+  O usuário `payment` do MariaDB tem apenas `SELECT, INSERT` em
+  `payment.*` (DDL `V2__app_least_privilege.sql` do ddl-dml, aplicada
+  como root). Hash da chave de API (`payment-api`) e senha do Redis
+  (`redis-auth`) também vêm do Vault via ESO; o Redis exige AUTH.
 - Pré-requisito de deploy: schema aplicado (README do ddl-dml) — sem ele
   a app sobe, mas as rotas `/ledger/*` falham (não há mais Flyway aqui).
 - Na tailnet, NodePort não é alcançável (restrição do aparelho): usar
@@ -91,7 +105,7 @@ falham o build se alguma regra for violada:
 | **domain** | `com.example.demo.domain` | Java puro: `LedgerEntry` (record com invariantes no compact constructor), `LedgerDirection` (`in`/`out` + sinal), `LedgerRules` (validações), `UserHash` (SHA-256), `InvalidLedgerEntryException`. Sem Spring, JDBC ou web. |
 | **application** | `com.example.demo.application` | Casos de uso (`PostLedgerEntry`, `GetBalance`, `GetRecentEntries`) + `DefaultLedgerApplicationService` orquestrando as **ports** `LedgerRepository`/`BalanceCache`. Sem anotações Spring, sem HTTP/JDBC. |
 | **adapters** | `com.example.demo.adapters.{web,persistence,cache}` | `LedgerController`/`PingController` (REST), `JdbcLedgerRepository` (JdbcTemplate/MariaDB), `RedisBalanceCache` (TTL 30s). Únicas classes com anotações de framework. |
-| **infrastructure** | `com.example.demo.infrastructure` | Composition root: `LedgerSpringConfig` (wiring ports→adapters, 1 bean por use-case) e `TransactionalPostLedgerEntry` (boundary transacional do post, substitui o `@Transactional` antigo). |
+| **infrastructure** | `com.example.demo.infrastructure` | Composition root: `LedgerSpringConfig` (wiring ports→adapters, 1 bean por use-case), `TransactionalPostLedgerEntry` (boundary transacional do post, substitui o `@Transactional` antigo) e `security/` (Spring Security stateless: `SecurityConfig` + filtro `X-API-Key` por hash SHA-256). |
 
 Regras garantidas pelo ArchUnit:
 
@@ -112,6 +126,20 @@ Testes que provam a separação sem subir container:
 
 Resultado da validação local (2026-12-14): `Tests run: 25, Failures: 0`
 (integração com MariaDB/Redis via Testcontainers incluída).
+
+Segurança da aplicação (validação local 2026-12-15): `Tests run: 30,
+Failures: 0` — incluindo 401 sem/com chave errada, 200 com chave válida
+e Redis com `--requirepass` nos Testcontainers; cobertura de linhas
+93,3% (badge regenerado com `coverage_badge.py`).
+
+Validação ao vivo no A50 (2026-12-15, imagem
+`localhost:5000/payment-api:local-security-20261215` publicada no Zot e
+implantada com o chart): `/ping` e `/whoami` públicos (200);
+`/ledger/balance` sem chave e com chave errada → 401
+`{"error":"invalid_api_key"}`; com a chave do operador → 200. O Karate
+do repo `karate-payment-api-lab` rodou **11/11 cenários verdes** contra
+esse pod via túnel SSH (incluindo POSTs com o MariaDB em least-privilege
+e o Redis exigindo AUTH).
 
 ## Observabilidade: logs JSON + tracing (item 4)
 

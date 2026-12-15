@@ -64,9 +64,18 @@ env:
 # static role rotates the password automatically, ESO refreshes this
 # Secret, and Reloader (annotation below) restarts the pods so the app
 # picks up the new credential. Do not create/edit payment-db by hand.
+#
+# Ledger API keys: PAYMENT_API_KEY_SHA256 (hashes only, never raw keys)
+# comes from Secret payment-api, and REDIS_PASSWORD from Secret
+# redis-auth — both synced from Vault KV by ESO (see home-server/vault/).
+# Without a valid key hash, /ledger/** fails closed with HTTP 401.
 deploymentAnnotations:
   reloader.stakater.com/auto: "true"
 
 envFrom:
   - secretRef:
       name: payment-db
+  - secretRef:
+      name: payment-api
+  - secretRef:
+      name: redis-auth

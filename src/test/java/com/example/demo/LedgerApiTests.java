@@ -42,8 +42,26 @@ class LedgerApiTests extends LedgerTestBase {
   }
 
   @Test
+  void missingOrWrongApiKeyIsRejected() throws Exception {
+    var missing = client.send(HttpRequest.newBuilder(
+            uri("/ledger/balance?userId=alice")).GET().build(),
+        HttpResponse.BodyHandlers.ofString());
+    assertThat(missing.statusCode()).isEqualTo(401);
+    assertThat(missing.headers().firstValue("WWW-Authenticate")).contains("ApiKey");
+    assertThat(missing.body()).contains("invalid_api_key");
+
+    var wrong = client.send(HttpRequest.newBuilder(
+            uri("/ledger/balance?userId=alice"))
+        .header("X-API-Key", "not-the-test-key")
+        .GET().build(), HttpResponse.BodyHandlers.ofString());
+    assertThat(wrong.statusCode()).isEqualTo(401);
+    assertThat(wrong.body()).contains("invalid_api_key");
+  }
+
+  @Test
   void invalidDirectionIsRejected() throws Exception {
     var req = HttpRequest.newBuilder(uri("/ledger/entries"))
+        .header("X-API-Key", TEST_API_KEY)
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(
             "{\"userId\":\"u1\",\"direction\":\"sideways\",\"amountCents\":100,"
@@ -56,6 +74,7 @@ class LedgerApiTests extends LedgerTestBase {
   private JsonNode post(String user, String direction, long amountCents, UUID key)
       throws Exception {
     var req = HttpRequest.newBuilder(uri("/ledger/entries"))
+        .header("X-API-Key", TEST_API_KEY)
         .header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(
             "{\"userId\":\"" + user + "\",\"direction\":\"" + direction
@@ -72,7 +91,9 @@ class LedgerApiTests extends LedgerTestBase {
   }
 
   private JsonNode get(String path) throws Exception {
-    var req = HttpRequest.newBuilder(uri(path)).GET().build();
+    var req = HttpRequest.newBuilder(uri(path))
+        .header("X-API-Key", TEST_API_KEY)
+        .GET().build();
     var res = client.send(req, HttpResponse.BodyHandlers.ofString());
     assertThat(res.statusCode()).isEqualTo(200);
     return mapper.readTree(res.body());

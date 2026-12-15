@@ -14,6 +14,14 @@ spring:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# Ledger API authentication: PAYMENT_API_KEY_SHA256 contains one or more
+# comma/whitespace-separated SHA-256 hex hashes (never raw client keys).
+# With no valid hash configured, /ledger/** fails closed with HTTP 401.
+payment:
+  security:
+    api-key-sha256: ${PAYMENT_API_KEY_SHA256:}
 
 server:
   port: 8080
