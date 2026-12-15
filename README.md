@@ -1,5 +1,7 @@
 # spring-payment-api-lab
 
+![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/AugustoSavi/spring-payment-api-lab/main/coverage-badge.json)
+
 Payment API mínima com ledger append-only, construída sobre o mesmo
 contrato do `spring-app-ping-lab` (Java 21, `/ping` → `pong`,
 `/whoami` → `pong from <pod>`, UID 65532, Actuator/Micrometer).
